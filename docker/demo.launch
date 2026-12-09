@@ -1,0 +1,36 @@
+<!-- Fusion part of likelihood_grid/launch/likelihood.launch (same node set,
+     remaps and parameters: angle_step 1, power_threshold 30, weights L2/S4/T3)
+     without the hardware drivers / external detectors (leg_detection,
+     person_detection, HARK), whose inputs are replaced by docker/scenario.py. -->
+<launch>
+  <arg name="angle_step" default="1"/>
+  <arg name="power_threshold" default="30.0"/>
+
+  <!-- Legs must arrive in a sensor frame: CLegGrid::transformToBase() returns early
+       without copying when frame_id == base_footprint, and the following
+       ROS_ASSERT (likelihood_grid is always built in Debug) aborts leg_grid_node.
+       Identity laser frame here; on the Husky it was front_laser (lms111-horizontal.launch). -->
+  <node pkg="tf2_ros" type="static_transform_publisher" name="laser_tf"
+        args="0 0 0 0 0 0 base_footprint laser"/>
+  <node pkg="likelihood_grid" type="leg_grid_node" name="leg_grid_node" output="log">
+    <param name="leg/projection_angle_step" value="$(arg angle_step)"/>
+  </node>
+  <node pkg="likelihood_grid" type="sound_grid_node" name="sound_grid_node" output="log">
+    <remap from="sound" to="HarkSource"/>
+    <param name="sound/projection_angle_step" value="$(arg angle_step)"/>
+    <param name="sound/power_threshold" value="$(arg power_threshold)"/>
+  </node>
+  <node pkg="likelihood_grid" type="vision_grid_node" name="vision_grid_node" output="log">
+    <remap from="torso" to="person_detection/people"/>
+    <param name="vision/projection_angle_step" value="$(arg angle_step)"/>
+  </node>
+  <node pkg="likelihood_grid" type="human_grid_node" name="human_grid_node" output="log">
+    <param name="human/projection_angle_step" value="$(arg angle_step)"/>
+    <rosparam>
+      leg_weight: 2
+      sound_weight: 4
+      torso_weight: 3
+    </rosparam>
+  </node>
+
+</launch>
