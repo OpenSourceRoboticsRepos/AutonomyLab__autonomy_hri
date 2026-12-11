@@ -1,0 +1,54 @@
+<launch>
+  <!-- Headless fusion demo (replication helper): the node graph of likelihood_grid/launch/likelihood.launch
+       (leg_node, sound_node, vision_node, human_node; bayesian=false) and autonomy_leg_detection's
+       leg_detection.launch parameters, with synthetic sensors instead of the robot's laser/camera/HARK. -->
+  <arg name="angle_step" value="1"/>
+  <arg name="power_threshold" value="30.0"/>
+
+  <node pkg="tf" type="static_transform_publisher" name="laser_tf" args="0 0 0 0 0 0 base_footprint laser 50"/>
+
+  <node pkg="autonomy_leg_detection" type="leg_detection" name="leg_detection" output="log">
+    <param name="show_viz" value="false"/>
+    <param name="show_marker" value="true"/>
+    <param name="laserFeature/arc_min_aperture" value="1.57"/>
+    <param name="laserFeature/arc_max_aperture" value="2.375"/>
+    <param name="laserFeature/arc_std_max" value="0.05"/>
+    <param name="laserFeature/segmentation_threshold" value="300.0"/>
+    <param name="laserFeature/line_min_distance" value="170.0"/>
+    <param name="laserFeature/line_error_threshold" value="5.0"/>
+    <param name="laserFeature/max_leg_diameter" value="200.0"/>
+    <param name="laserFeature/min_leg_diameter" value="50.0"/>
+    <param name="featureLegTracker/leg_clean_ticks" value="2.0"/>
+    <param name="featureLegTracker/person_clean_ticks" value="2.0"/>
+    <param name="featureLegTracker/leg_update_radius" value="500.0"/>
+    <param name="featureLegTracker/person_radius" value="500.0"/>
+    <param name="marker_scale" value="0.5"/>
+  </node>
+
+  <node pkg="likelihood_grid" type="leg_grid_node" name="leg_grid_node" output="log">
+    <param name="leg/projection_angle_step" value="$(arg angle_step)"/>
+  </node>
+  <node pkg="likelihood_grid" type="sound_grid_node" name="sound_grid_node" output="log">
+    <remap from="sound" to="HarkSource"/>
+    <param name="sound/projection_angle_step" value="$(arg angle_step)"/>
+    <param name="sound/power_threshold" value="$(arg power_threshold)"/>
+  </node>
+  <node pkg="likelihood_grid" type="vision_grid_node" name="vision_grid_node" output="log">
+    <remap from="torso" to="person_detection/people"/>
+    <param name="vision/projection_angle_step" value="$(arg angle_step)"/>
+  </node>
+  <node pkg="likelihood_grid" type="human_grid_node" name="human_grid_node" output="log">
+    <param name="leg_enable" value="true"/>
+    <param name="torso_enable" value="true"/>
+    <param name="sound_enable" value="true"/>
+    <param name="human/projection_angle_step" value="$(arg angle_step)"/>
+    <rosparam>
+      leg_weight: 2
+      sound_weight: 4
+      torso_weight: 3
+    </rosparam>
+  </node>
+
+  <node pkg="autonomy_hri_demo" type="scene_publisher.py" name="scene_publisher" output="screen"/>
+  <node pkg="autonomy_hri_demo" type="fusion_checker.py" name="fusion_checker" output="screen" required="true"/>
+</launch>

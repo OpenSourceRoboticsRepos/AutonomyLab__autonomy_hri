@@ -1,0 +1,10 @@
+<?xml version="1.0"?>
+<!-- replication helper: lets roslaunch find the demo scripts in /demo (on ROS_PACKAGE_PATH, not built) -->
+<package>
+  <name>autonomy_hri_demo</name>
+  <version>0.0.0</version>
+  <description>Headless demos for the autonomy_hri replication</description>
+  <maintainer email="none@example.com">replication</maintainer>
+  <license>BSD</license>
+  <buildtool_depend>catkin</buildtool_depend>
+</package>
